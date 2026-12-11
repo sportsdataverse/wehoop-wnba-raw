@@ -64,7 +64,7 @@ python3 python/espn_wnba_10_officials_scrape.py    -s 2025 -e 2025
 and commits the cumulative output in one push, which fires
 `wehoop_wnba_data_trigger.yml` exactly once per run.
 
-- Manual only (`workflow_dispatch` inputs: `start_year`, `end_year`, `rescrape`).
+- Manual only, on `ubuntu-latest` (`workflow_dispatch` inputs: `start_year`, `end_year`, `rescrape`).
   The daily run is the droplet crontab (`30 6 * 5-10 *` ->
   `scripts/daily_wnba_scraper.sh`); do not add a `schedule:` to the workflow.
 - Scripts in order: `espn_wnba_01_schedules_scrape.py`, `espn_wnba_02_pbp_scrape.py`,

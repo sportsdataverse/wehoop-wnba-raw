@@ -45,7 +45,7 @@ live in `pyproject.toml` + `uv.lock` (there is no `requirements.txt`);
 
 - The daily run is the **droplet crontab** (`30 6 * 5-10 *` ->
   `scripts/daily_wnba_scraper.sh`), not GitHub Actions.
-  `.github/workflows/daily_wnba_raw.yml` is `workflow_dispatch`-only (inputs
+  `.github/workflows/daily_wnba_raw.yml` is `workflow_dispatch`-only on `ubuntu-latest` (inputs
   `start_year`/`end_year`/`rescrape`): runs all daily scrapers then one
   `git add wnba/` + commit + push. Never re-add a `schedule:` to it — that makes
   a second producer racing the crontab. Draft is excluded — it has its own pipeline.

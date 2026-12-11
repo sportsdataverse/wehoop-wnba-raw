@@ -56,7 +56,9 @@ env:
 
 jobs:
   daily_wnba_raw:
-    runs-on: [self-hosted, sdv-droplet]
+    # GitHub-hosted since 2026-12-10: the sdv-data self-hosted runner is retired
+    # (the daily run was already its crontab). The repo (~4 GB) fits a hosted runner.
+    runs-on: ubuntu-latest
     env:
       START_YEAR: ${{ github.event.inputs.start_year || '2026' }}
       END_YEAR: ${{ github.event.inputs.end_year || '2026' }}

@@ -45,8 +45,8 @@ testpaths = ["tests"]
 pythonpath = ["python"]
 markers = [
     # Reads the committed wnba/ archive. Deselected in PR CI (`-m "not archive"`),
-    # which sparse-checkouts the code only. These run in the daily workflow on
-    # the runner that already holds the archive.
+    # which sparse-checkouts the code only. These run weekly from the sdv-data
+    # crontab, in the checkout that already holds the archive.
     "archive: requires the committed wnba/ payload tree",
 ]
 
