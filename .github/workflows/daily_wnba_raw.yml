@@ -36,13 +36,13 @@ on:
   workflow_dispatch:
     inputs:
       start_year:
-        description: 'Start season year (YYYY)'
+        description: 'Start season year (YYYY; blank = end_year, or the current WNBA season if both are blank)'
         required: false
-        default: '2026'
+        default: ''
       end_year:
-        description: 'End season year (YYYY)'
+        description: 'End season year (YYYY; blank = the start year)'
         required: false
-        default: '2026'
+        default: ''
       rescrape:
         description: 'Force re-scrape of files already on disk'
         required: false
@@ -60,8 +60,8 @@ jobs:
     # (the daily run was already its crontab). The repo (~4 GB) fits a hosted runner.
     runs-on: ubuntu-latest
     env:
-      START_YEAR: ${{ github.event.inputs.start_year || '2026' }}
-      END_YEAR: ${{ github.event.inputs.end_year || '2026' }}
+      START_YEAR: ${{ github.event.inputs.start_year }}
+      END_YEAR: ${{ github.event.inputs.end_year }}
       RESCRAPE: ${{ github.event.inputs.rescrape || 'false' }}
     steps:
       # A run queued in the concurrency group would otherwise check out the SHA of
@@ -73,6 +73,17 @@ jobs:
           ref: main
           token: ${{ secrets.SDV_GH_TOKEN }}
           fetch-depth: 0
+
+      # Blank inputs take the current season from the daily driver's own rule
+      # (scripts/daily_wnba_scraper.sh --print-season: argument parse only, no
+      # scrape), so no year is hard-coded here or in the crontab.
+      - name: Resolve the season
+        shell: bash   # -eo pipefail: a failed resolve must fail the step, not tee's exit code
+        run: |
+          args=()
+          if [ -n "$START_YEAR" ]; then args+=(-s "$START_YEAR"); fi
+          if [ -n "$END_YEAR" ]; then args+=(-e "$END_YEAR"); fi
+          bash scripts/daily_wnba_scraper.sh --print-season "${args[@]}" | grep -E '^(START|END)_YEAR=' | tee -a "$GITHUB_ENV"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
