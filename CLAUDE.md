@@ -19,6 +19,7 @@ are canonical across the ESPN raw repos (01 schedules, 02 pbp, 03 standings,
 
 ```sh
 bash scripts/daily_wnba_scraper.sh -s 2025 -e 2025 -r false   # full daily flow
+bash scripts/daily_wnba_scraper.sh --print-season   # resolved season + flags, no scrape
 python3 python/espn_wnba_01_schedules_scrape.py -s 2025 -e 2025 -r false
 python3 python/espn_wnba_02_pbp_scrape.py       -s 2025 -e 2025 -r false   # per-game PBP JSON
 # also: 03_standings / 04_game_rosters / 06_player_stats / 07_team_stats /

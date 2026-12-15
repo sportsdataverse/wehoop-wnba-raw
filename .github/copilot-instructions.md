@@ -16,7 +16,7 @@ WNBA Stats API, which has no raw cache.
 ## Repository Workflow
 
 - Branch from `main`; `main` is the default and release branch.
-- The CI entry point is `scripts/daily_wnba_scraper.sh -s <START> -e <END> -r <true|false>`.
+- The CI entry point is `scripts/daily_wnba_scraper.sh [-s <START> -e <END>] [-r <true|false>]`; without `-s`/`-e` it scrapes the league's current season (`--print-season` prints the resolved arguments and exits, no scrape).
 - Scrapers shell out to `sportsdataverse-py`. Fix ESPN parser bugs upstream there, not here.
 - Don't reorganize the `wnba/` output tree without aligning `wehoop-wnba-data/R/espn_wnba_0[1-3]_*.R`.
 
