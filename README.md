@@ -147,7 +147,7 @@ Other game ids are in `wnba/wnba_schedule_master.parquet`.
 
 - **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` skips files already saved, so use it to resume a run that stopped. A game counts as saved once its file is in `wnba/json/final/`: if a run died while writing one, delete that file first, and if only the raw file is missing, delete the final one to fetch both. It also keeps the saved schedule and never fetches a missing one: if games were added or a season has no schedule file, fetch its schedule first with `uv run python python/espn_wnba_01_schedules_scrape.py -s 2026 -e 2026 -r true`.
 - **Rosters:** ESPN ignores the season you ask for, so don't run a past season with `-r true` unless you mean to replace its saved rosters with today's.
-- **Player statistics** take their player ids from the published player box score release, so a player new to it appears only after that release is rebuilt.
+- **Player statistics** take their player ids from the published player box score release, so a player new to it appears only after that release is rebuilt. Seasons before 2002 have none there, so their ids come from ESPN's own season statistics.
 - **One dataset at a time:** each numbered script in `python/` takes the same `-s`, `-e` and `-r` options and doesn't commit.
 - **A push to `main` that changes `wnba/` starts the data build** through `wehoop_wnba_data_trigger.yml`. Draft files start their own build, through `wehoop_wnba_draft_trigger.yml`.
 
