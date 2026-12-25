@@ -58,6 +58,14 @@ live in `pyproject.toml` + `uv.lock` (there is no `requirements.txt`);
 
 ## Gotchas
 
+- **A failed fetch fails its step.** The per-key workers in steps 03 to 10 return `ok`, `skip`,
+  `no_data` (HTTP 404, an answer), `refused` (an error body `write_payload` would not save) or
+  `err <cause>`. Collect those strings and end `main()` with `return finish_step(step, outcomes)`,
+  called through `sys.exit(main())`: it runs after the last season, so everything fetched is saved
+  and committed, and one `err` or `refused` makes the step exit 1. Dropping `fut.result()` made a
+  403 on every request look like a quiet day.
+  The crontab run then exits 1 too, but its log is not committed, so no workflow sees it (hoopR-nba-raw's
+  `scrape_health.yml` reads a pushed log).
 - Daily commit subject `"WNBA Raw Updated (Start: $i End: $i)"` is load-bearing —
   the data repo regex-extracts the years from `Start:`/`End:`. Don't restyle it.
 - Draft is split off its own trigger so a draft push doesn't fire the daily data pipeline. Keep them separate.

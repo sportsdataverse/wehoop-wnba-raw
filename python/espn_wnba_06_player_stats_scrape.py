@@ -22,10 +22,13 @@ import concurrent.futures
 import gc
 import io
 import logging
+import sys
 import time
 from pathlib import Path
 
+from scrape_common.outcomes import finish_step
 from sportsdataverse.dl_utils import download
+from sportsdataverse.errors import NoDataError
 from sportsdataverse.scrape.espn.persist import write_payload
 
 # Imported direct from the module path because the new helpers are not yet
@@ -60,7 +63,7 @@ BYATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/wnba
 DEFAULT_THREADS = 4
 
 
-def fetch_athlete_ids_for_season(season):
+def fetch_athlete_ids_for_season(season, outcomes):
     """Read the espn_wnba_player_boxscores release parquet for ``season``
     and return the unique integer athlete ids that appeared that year.
 
@@ -83,12 +86,16 @@ def fetch_athlete_ids_for_season(season):
             }
         )
         return ids
+    except NoDataError:
+        logger.info(f"no player_box release for {season} yet")
+        return []
     except Exception as e:  # noqa: BLE001
         logger.warning(f"could not list player_box athletes for {season}: {e!r}")
+        outcomes.append(f"err player_box_{season}: {e}")
         return []
 
 
-def fetch_byathlete_ids_for_season(season):
+def fetch_byathlete_ids_for_season(season, outcomes):
     """Athlete ids with regular-season stats in ``season`` (statistics/byathlete).
 
     Asserts the payload is for the requested season and keeps it at
@@ -104,6 +111,7 @@ def fetch_byathlete_ids_for_season(season):
         got = (body.get("requestedSeason") or {}).get("year")
         if got != int(season):
             logger.warning(f"byathlete answered season {got} for {season}; ignoring")
+            outcomes.append(f"refused byathlete_{season}: answered season {got}")
             return []
         out = Path("wnba/player_season_stats/byathlete") / f"{int(season)}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -112,12 +120,17 @@ def fetch_byathlete_ids_for_season(season):
             logger.warning(f"season={season} byathlete has more than one page; only page 1 read")
         ids = {int(a["athlete"]["id"]) for a in body.get("athletes") or [] if str((a.get("athlete") or {}).get("id", "")).isdigit()}
         return sorted(ids)
+    except NoDataError:
+        logger.info(f"no byathlete statistics for {season}")
+        return []
     except Exception as e:  # noqa: BLE001
         logger.warning(f"could not list byathlete athletes for {season}: {e!r}")
+        outcomes.append(f"err byathlete_{season}: {e}")
         return []
 
 
 def download_player_stats_batch(season, athlete_ids, output_dir, rerun_existing, cores):
+    outcomes: list[str] = []
     threads = min(cores, max(1, len(athlete_ids)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as executor:
         futs = {
@@ -131,7 +144,8 @@ def download_player_stats_batch(season, athlete_ids, output_dir, rerun_existing,
             total=len(futs),
             desc=f"WNBA player stats {season}",
         ):
-            fut.result()
+            outcomes.append(fut.result())
+    return outcomes
 
 
 def download_player_stats(season, athlete_id, output_dir, rerun_existing):
@@ -146,6 +160,8 @@ def download_player_stats(season, athlete_id, output_dir, rerun_existing):
             logger.warning(f"refused error/empty payload: {out_path}")
             return f"refused {out_path.stem}"
         return f"ok {athlete_id}"
+    except NoDataError:
+        return f"no_data {athlete_id}"
     except Exception as e:
         logger.warning(f"season={season} athlete_id={athlete_id} failed: {e!r}")
         return f"err {athlete_id}: {e}"
@@ -154,20 +170,22 @@ def download_player_stats(season, athlete_id, output_dir, rerun_existing):
 def scrape_season(season, cores, rerun_existing):
     output_dir = Path(f"{PATH_TO_OUTPUT}/{season}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    athlete_ids = fetch_athlete_ids_for_season(season)
+    outcomes: list[str] = []
+    athlete_ids = fetch_athlete_ids_for_season(season, outcomes)
     if not athlete_ids and season < 2002:
         # No player_box release before 2002: list the season from statistics/byathlete.
-        athlete_ids = fetch_byathlete_ids_for_season(season)
+        athlete_ids = fetch_byathlete_ids_for_season(season, outcomes)
     logger.info(f"season={season} athletes={len(athlete_ids)}")
     if not athlete_ids:
         logger.info(f"No athlete ids for {season}; skipping")
-        return
+        return outcomes
     t0 = time.time()
-    download_player_stats_batch(season, athlete_ids, output_dir, rerun_existing, cores)
+    outcomes += download_player_stats_batch(season, athlete_ids, output_dir, rerun_existing, cores)
     t1 = time.time()
     logger.info(
         f"{(t1 - t0) / 60:.2f} minutes to download {len(athlete_ids)} player-stat payloads for {season}."
     )
+    return outcomes
 
 
 def main():
@@ -178,10 +196,12 @@ def main():
     end_year = args.end_year if args.end_year is not None else start_year
     cores = args.cores if args.cores is not None else DEFAULT_THREADS
 
+    outcomes: list[str] = []
     for season in range(start_year, end_year + 1):
-        scrape_season(season, cores, args.rerun_existing)
+        outcomes += scrape_season(season, cores, args.rerun_existing)
 
     gc.collect()
+    return finish_step("player stats", outcomes)
 
 
 if __name__ == "__main__":
@@ -217,4 +237,4 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    main()
+    sys.exit(main())
