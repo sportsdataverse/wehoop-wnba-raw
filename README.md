@@ -140,14 +140,14 @@ Other game ids are in `wnba/wnba_schedule_master.parquet`.
 
 | Command | What it does |
 |---|---|
-| `bash scripts/daily_wnba_scraper.sh` | Scrapes every dataset for the current season, commits and **pushes** |
+| `bash scripts/daily_wnba_scraper.sh` | Scrapes every dataset but the draft for the current season, commits and **pushes** |
 | `bash scripts/daily_wnba_scraper.sh -s 2026 -e 2026 -r false` | The same for a range of seasons, skipping files already saved |
 | `bash scripts/daily_wnba_scraper.sh --print-season` | Prints the seasons it would scrape, and stops |
 | `bash scripts/annual_wnba_draft_scraper.sh -s 2026 -e 2026` | Scrapes the draft, once a year after draft night in April |
 
-- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped.
+- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped. It also keeps the saved schedule: if games were added since, refresh that first with `uv run python python/espn_wnba_01_schedules_scrape.py -s 2026 -e 2026 -r true`.
 - **One dataset at a time:** each numbered script in `python/` takes the same `-s`, `-e` and `-r` options and doesn't commit.
-- **A push that changes `wnba/` starts the data build** through `wehoop_wnba_data_trigger.yml`.
+- **A push to `main` that changes `wnba/` starts the data build** through `wehoop_wnba_data_trigger.yml`. Draft files start their own build, through `wehoop_wnba_draft_trigger.yml`.
 
 ## **Repository layout**
 
@@ -259,7 +259,7 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
   ```
 
 - **Secrets (names only):** `SDV_GH_TOKEN` lets the trigger workflow start the build in [`wehoop-wnba-data`](https://github.com/sportsdataverse/wehoop-wnba-data).
-- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the commit and pull request rules; run the checks above instead of its R package steps.
 
 ## **The SportsDataverse**
 
