@@ -125,30 +125,41 @@ jobs:
         run: uv run --no-sync python python/espn_wnba_01_schedules_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape per-game JSON (PBP)
+        id: pbp
         run: uv run --no-sync python python/espn_wnba_02_pbp_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
+      # A step exits 1 when any of its fetches failed. The later steps still run and what was
+      # fetched is still committed; the job stays red.
       - name: Scrape team rosters
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_08_team_rosters_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape player season stats
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_06_player_stats_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape player core (identity/bio)
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_09_player_core_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape team season stats
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_07_team_stats_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape standings
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_03_standings_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape per-game rosters
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_04_game_rosters_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Scrape per-game officials
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: uv run --no-sync python python/espn_wnba_10_officials_scrape.py --start_year "$START_YEAR" --end_year "$END_YEAR" -r "$RESCRAPE"
 
       - name: Commit any new JSON files
+        if: ${{ !cancelled() && steps.pbp.outcome == 'success' }}
         run: |
           git config --local user.name  "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
